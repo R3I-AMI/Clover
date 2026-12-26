@@ -2,7 +2,7 @@
 
 Clover is a shader port for **[Retrine](https://github.com/oneulddu/Retrine) and [Vitrine](https://github.com/My-Name-Is-Jeff/vitrine)** on iOS. It brings custom shaders to Spotify’s player, full-screen lyrics and Lock Screen artwork.
 
-> **No shader packs, IPAs or compiled builds are included here.** Bring your own shaders and a compatible host IPA. Clover includes the Prism shader and a synced lyrics card.
+> **No shader packs, IPAs or compiled builds are included here.** Clover includes the Cobalt Risograph and Prism player shaders and a synced lyrics card; you can also import your own shaders. Bring a compatible host IPA.
 
 Want to support your own fork? **Pull requests are welcome.** Start with the [host adapter](harness/shader-port/companion/Host.h) and include the fork name, version and what you tested.
 
@@ -37,9 +37,9 @@ The `-d` flag enables Documents access in Files. Sign and install `out/Clover.ip
 
 ## 4. Import a shader
 
-1. Enable Clover in **Mod Settings**.
-2. Open **Mod Settings → Clover → Import shader from Files** and select the file.
-3. Choose **Use now** or select the shader later in Clover’s settings.
+If there is no saved Clover setting, Clover starts enabled with Cobalt Risograph selected for the player. You can change the player shader or turn it off in **Mod Settings → Clover**.
+
+To import another shader, open **Mod Settings → Clover → Import shader from Files**, select the file, then choose **Use now** or select it later in Clover’s settings.
 
 For the player and full-screen lyrics, enable **Redesigned UI** and restart Spotify. Lock Screen artwork requires iOS 26 or later.
 

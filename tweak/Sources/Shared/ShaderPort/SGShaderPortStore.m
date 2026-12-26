@@ -17,7 +17,7 @@ NSNotificationName const SGShaderPortPaletteReadyNotification = @"SGShaderPortPa
 NSNotificationName const SGShaderPortArtworkReadyNotification = @"SGShaderPortArtworkReady";
 
 BOOL SGShaderPortOn(void) {
-    return SGFlag(SGKeyShaderPort, NO);
+    return SGFlag(SGKeyShaderPort, YES);
 }
 
 SGPortShader *SGShaderPortLockPick(void) {
@@ -270,6 +270,61 @@ static SGPortShader *prism(SGShaderPortSpot spot) {
     return shader;
 }
 
+static SGPortShader *cobaltRisograph(void) {
+    SGPortShader *shader = [SGPortShader new];
+    shader.name = @"Cobalt Risograph (built-in)";
+    shader.identifier = @"builtin:cobalt-risograph";
+    shader.spot = SGShaderPortSpotPlayer;
+    shader.fps = 30;
+    shader.scale = .75;
+    shader.source =
+        @"#include <metal_stdlib>\n"
+         "using namespace metal;\n"
+         "struct ChromaFrame { float time; float aspect; float2 focus; float focusRadius; float4 resolution; };\n"
+         "struct CobaltVertex { float4 position [[position]]; };\n"
+         "vertex CobaltVertex chromaVertex(uint vertexID [[vertex_id]]) {\n"
+         "    float2 point = float2((vertexID << 1) & 2, vertexID & 2);\n"
+         "    return { float4(point * 2.0 - 1.0, 0.0, 1.0) };\n"
+         "}\n"
+         "static float3 risographInk(float luminance) {\n"
+         "    const float3 cobalt = float3(0.08, 0.24, 0.66);\n"
+         "    const float3 coral = float3(1.0, 0.34, 0.28);\n"
+         "    const float3 paper = float3(0.96, 0.95, 0.91);\n"
+         "    float3 ink = mix(cobalt * 0.45, cobalt, smoothstep(0.08, 0.35, luminance));\n"
+         "    ink = mix(ink, coral, smoothstep(0.38, 0.62, luminance));\n"
+         "    return mix(ink, paper, smoothstep(0.72, 0.94, luminance));\n"
+         "}\n"
+         "fragment float4 chromaFragment(CobaltVertex in [[stage_in]], constant ChromaFrame &frame [[buffer(0)]],\n"
+         "    texture2d<float> chromaArtworkTexture [[texture(4)]], sampler chromaSampler [[sampler(0)]]) {\n"
+         "    const float3 paper = float3(0.96, 0.95, 0.91);\n"
+         "    const float3 coral = float3(1.0, 0.34, 0.28);\n"
+         "    float2 size = max(frame.resolution.xy, float2(1.0));\n"
+         "    float2 uv = float2(in.position.x / size.x, 1.0 - in.position.y / size.y);\n"
+         "    float3 color = paper;\n"
+         "    float dotFade = 1.0 - smoothstep(0.025, 0.15, uv.y);\n"
+         "    float2 paperCell = fract(in.position.xy / 8.0) - 0.5;\n"
+         "    float paperDot = 1.0 - smoothstep(0.20, 0.25, length(paperCell));\n"
+         "    color = mix(color, coral, paperDot * dotFade * 0.9);\n"
+         "    float coverWidth = frame.focusRadius * min(size.x, size.y) / size.x;\n"
+         "    float coverHeight = frame.focusRadius * min(size.x, size.y) / size.y;\n"
+         "    float2 coverUV = (uv - frame.focus) / max(float2(coverWidth, coverHeight), float2(0.001)) + 0.5;\n"
+         "    bool onCover = all(coverUV >= 0.0) && all(coverUV <= 1.0);\n"
+         "    if (onCover) {\n"
+         "        float2 sampleUV = float2(coverUV.x, 1.0 - coverUV.y);\n"
+         "        float3 artwork = chromaArtworkTexture.sample(chromaSampler, sampleUV).rgb;\n"
+         "        float luminance = dot(artwork, float3(0.2126, 0.7152, 0.0722));\n"
+         "        float3 printed = risographInk(luminance);\n"
+         "        float2 artworkSize = float2(chromaArtworkTexture.get_width(), chromaArtworkTexture.get_height());\n"
+         "        float2 halftoneCell = fract((coverUV * artworkSize) / 8.0) - 0.5;\n"
+         "        float dotRadius = mix(0.08, 0.40, smoothstep(0.2, 0.85, luminance));\n"
+         "        float halftone = 1.0 - smoothstep(dotRadius - 0.04, dotRadius + 0.04, length(halftoneCell));\n"
+         "        color = mix(printed, coral, halftone * 0.8);\n"
+         "    }\n"
+         "    return float4(color, 1.0);\n"
+         "}\n";
+    return shader;
+}
+
 static SGPortShader *lyricsCard(void) {
     SGPortShader *card = [SGPortShader new];
     card.name = @"Synced lyrics (built-in)";
@@ -315,7 +370,7 @@ static void scan(void) {
         return [a.name localizedStandardCompare:b.name];
     }];
     SGLog(@"shader port: %lu imported in %@", (unsigned long)library.count, dir);
-    sg_library = [@[prism(SGShaderPortSpotPlayer), prism(SGShaderPortSpotTabBar),
+    sg_library = [@[prism(SGShaderPortSpotPlayer), cobaltRisograph(), prism(SGShaderPortSpotTabBar),
                     prism(SGShaderPortSpotLyrics), prism(SGShaderPortSpotLockScreen), lyricsCard()] arrayByAddingObjectsFromArray:library];
 }
 
@@ -346,7 +401,10 @@ static NSString *pickKey(SGShaderPortSpot spot) {
 
 NSString *SGShaderPortPickIdentifier(SGShaderPortSpot spot) {
     NSString *picked = SGString(pickKey(spot));
-    return picked.length ? picked : @"off";
+    if (picked.length) return picked;
+    if (spot == SGShaderPortSpotPlayer && !SGFlag(SGKeyStock, NO))
+        return @"builtin:cobalt-risograph";
+    return @"off";
 }
 
 SGPortShader *SGShaderPortPick(SGShaderPortSpot spot) {

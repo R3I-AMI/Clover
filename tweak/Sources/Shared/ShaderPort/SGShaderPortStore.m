@@ -270,9 +270,9 @@ static SGPortShader *prism(SGShaderPortSpot spot) {
     return shader;
 }
 
-static SGPortShader *cobaltRisograph(void) {
+static SGPortShader *purpleRisograph(void) {
     SGPortShader *shader = [SGPortShader new];
-    shader.name = @"Cobalt Risograph (built-in)";
+    shader.name = @"Purple Risograph (built-in)";
     shader.identifier = @"builtin:cobalt-risograph";
     shader.spot = SGShaderPortSpotPlayer;
     shader.fps = 30;
@@ -281,23 +281,24 @@ static SGPortShader *cobaltRisograph(void) {
         @"#include <metal_stdlib>\n"
          "using namespace metal;\n"
          "struct ChromaFrame { float time; float aspect; float2 focus; float focusRadius; float4 resolution; };\n"
-         "struct CobaltVertex { float4 position [[position]]; };\n"
-         "vertex CobaltVertex chromaVertex(uint vertexID [[vertex_id]]) {\n"
+         "struct RisographVertex { float4 position [[position]]; };\n"
+         "vertex RisographVertex chromaVertex(uint vertexID [[vertex_id]]) {\n"
          "    float2 point = float2((vertexID << 1) & 2, vertexID & 2);\n"
          "    return { float4(point * 2.0 - 1.0, 0.0, 1.0) };\n"
          "}\n"
          "static float3 risographInk(float luminance) {\n"
-         "    const float3 cobalt = float3(0.08, 0.24, 0.66);\n"
-         "    const float3 coral = float3(1.0, 0.34, 0.28);\n"
+         "    const float3 deepPurple = float3(0.09, 0.03, 0.19);\n"
+         "    const float3 purple = float3(0.30, 0.13, 0.77);\n"
+         "    const float3 coral = float3(1.0, 0.35, 0.40);\n"
          "    const float3 paper = float3(0.96, 0.95, 0.91);\n"
-         "    float3 ink = mix(cobalt * 0.45, cobalt, smoothstep(0.08, 0.35, luminance));\n"
+         "    float3 ink = mix(deepPurple, purple, smoothstep(0.08, 0.35, luminance));\n"
          "    ink = mix(ink, coral, smoothstep(0.38, 0.62, luminance));\n"
          "    return mix(ink, paper, smoothstep(0.72, 0.94, luminance));\n"
          "}\n"
-         "fragment float4 chromaFragment(CobaltVertex in [[stage_in]], constant ChromaFrame &frame [[buffer(0)]],\n"
+         "fragment float4 chromaFragment(RisographVertex in [[stage_in]], constant ChromaFrame &frame [[buffer(0)]],\n"
          "    texture2d<float> chromaArtworkTexture [[texture(4)]], sampler chromaSampler [[sampler(0)]]) {\n"
          "    const float3 paper = float3(0.96, 0.95, 0.91);\n"
-         "    const float3 coral = float3(1.0, 0.34, 0.28);\n"
+         "    const float3 coral = float3(1.0, 0.35, 0.40);\n"
          "    float2 size = max(frame.resolution.xy, float2(1.0));\n"
          "    float2 uv = float2(in.position.x / size.x, 1.0 - in.position.y / size.y);\n"
          "    float3 color = paper;\n"
@@ -370,7 +371,7 @@ static void scan(void) {
         return [a.name localizedStandardCompare:b.name];
     }];
     SGLog(@"shader port: %lu imported in %@", (unsigned long)library.count, dir);
-    sg_library = [@[prism(SGShaderPortSpotPlayer), cobaltRisograph(), prism(SGShaderPortSpotTabBar),
+    sg_library = [@[prism(SGShaderPortSpotPlayer), purpleRisograph(), prism(SGShaderPortSpotTabBar),
                     prism(SGShaderPortSpotLyrics), prism(SGShaderPortSpotLockScreen), lyricsCard()] arrayByAddingObjectsFromArray:library];
 }
 
